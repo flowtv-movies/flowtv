@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlowTV | All Series</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+      /* --- Page Layout Logic --- */
+      .listing-header {
+        padding: 120px 5% 20px;
+        background: linear-gradient(to bottom, var(--bg), transparent);
+      }
+
+      .listing-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 30px;
+        letter-spacing: -1.5px;
+      }
+
+      .controls-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 30px;
+      }
+
+      .local-search {
+        position: relative;
+        flex: 1;
+        max-width: 400px;
+      }
+
+      .local-search i {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+      }
+
+      .local-search input {
+        width: 100%;
+        background: var(--surface-light);
+        border: 1px solid var(--glass-border);
+        padding: 12px 15px 12px 45px;
+        border-radius: 8px;
+        color: white;
+        outline: none;
+        transition: var(--transition);
+      }
+
+      .filter-group {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: none;
+      }
+
+      .filter-btn {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        color: var(--text-muted);
+        padding: 8px 20px;
+        border-radius: 50px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: var(--transition);
+      }
+
+      .filter-btn.active,
+      .filter-btn:hover {
+        background: var(--primary);
+        color: var(--bg);
+        border-color: var(--primary);
+      }
+
+      /* Override home-page negative margin */
+      .content-container.listing-page {
+        margin-top: 0 !important;
+        padding-top: 20px;
+      }
+
+      /* --- Series Card Enhancements --- */
+      .series-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: var(--accent);
+        color: white;
+        font-size: 0.65rem;
+        font-weight: 800;
+        padding: 3px 8px;
+        border-radius: 4px;
+        z-index: 5;
+        text-transform: uppercase;
+      }
+
+      .card-overlay-info {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to top,
+          rgba(0, 0, 0, 0.9) 20%,
+          transparent 100%
+        );
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 15px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      .movie-card:hover .card-overlay-info {
+        opacity: 1;
+      }
+
+      @media (max-width: 768px) {
+        .listing-header {
+          padding-top: 100px;
+        }
+        .controls-bar {
+          flex-direction: column-reverse;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="main-header scrolled">
+      <div class="logo">
+        <a href="index.html">FLOW<span>TV</span></a>
+      </div>
+      <div class="header-actions">
+        <button onclick="location.href = 'index.html'">
+          <i class="ph ph-house"></i>
+        </button>
+        <button onclick="location.href = 'login.html'">
+          <i class="ph ph-user-circle"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="listing-header">
+      <h1 class="listing-title">TV Series</h1>
+
+      <div class="controls-bar">
+        <div class="filter-group" id="series-filters">
+          <button class="filter-btn active" onclick="filterSeries('All')">
+            All
+          </button>
+          <button class="filter-btn" onclick="filterSeries('Sci-Fi')">
+            Sci-Fi
+          </button>
+          <button class="filter-btn" onclick="filterSeries('Drama')">
+            Drama
+          </button>
+          <button class="filter-btn" onclick="filterSeries('Horror')">
+            Horror
+          </button>
+          <button class="filter-btn" onclick="filterSeries('Action')">
+            Action
+          </button>
+        </div>
+
+        <div class="local-search">
+          <i class="ph ph-magnifying-glass"></i>
+          <input
+            type="text"
+            id="seriesSearch"
+            placeholder="Search series..."
+            oninput="handleSearch()"
+          />
+        </div>
+      </div>
+    </div>
+
+    <main class="content-container listing-page">
+      <div class="card-grid" id="series-grid"></div>
+    </main>
+
+    <script>
+      const db = JSON.parse(localStorage.getItem("flowtv_db")) || {
+        series: [],
+      };
+      let currentGenre = "All";
+      let searchQuery = "";
+
+      function renderSeries() {
+        const grid = document.getElementById("series-grid");
+
+        const filtered = db.series.filter((s) => {
+          const matchesGenre =
+            currentGenre === "All" || s.genre.includes(currentGenre);
+          const matchesSearch = s.title
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase());
+          return matchesGenre && matchesSearch;
+        });
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 50px; color: var(--text-muted);">
+                    <i class="ph ph-television-simple" style="font-size: 3rem; margin-bottom:10px;"></i>
+                    <p>No series found matching your search.</p>
+                </div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered
+          .map((item) => {
+            // Calculate total episodes across all seasons
+            const totalEpisodes = item.seasons.reduce(
+              (acc, season) => acc + season.episodes.length,
+              0,
+            );
+
+            return `
+                    <div class="movie-card" onclick="location.href='details.html?id=${item.id}'">
+                        <div class="series-badge">${item.seasons.length} Seasons</div>
+                        <img src="${item.poster}" alt="${item.title}" loading="lazy">
+                        <div class="card-overlay-info">
+                            <h4 style="font-size: 0.95rem;">${item.title}</h4>
+                            <div style="font-size: 0.7rem; color: #aaa;">${totalEpisodes} Episodes total</div>
+                            <button class="btn btn-primary" style="padding: 6px; font-size: 0.7rem; margin-top:10px; width:100%;">
+                                View Seasons
+                            </button>
+                        </div>
+                    </div>
+                `;
+          })
+          .join("");
+      }
+
+      window.filterSeries = (genre) => {
+        currentGenre = genre;
+        document.querySelectorAll(".filter-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.textContent === genre);
+        });
+        renderSeries();
+      };
+
+      window.handleSearch = () => {
+        searchQuery = document.getElementById("seriesSearch").value;
+        renderSeries();
+      };
+
+      document.addEventListener("DOMContentLoaded", renderSeries);
+    </script>
+  </body>
+</html>

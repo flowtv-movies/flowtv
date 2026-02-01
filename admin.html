@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlowTV | Pro Admin</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+      :root {
+        --p: #ff3e3e;
+        --bg-dark: #0a0a0a;
+        --surf: #161616;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--bg-dark);
+        color: white;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        margin: 0;
+        font-family: "Inter", sans-serif;
+      }
+
+      /* Mobile-Friendly Layout */
+      .admin-layout {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      aside {
+        width: 260px;
+        background: #111;
+        border-right: 1px solid #222;
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+        gap: 10px;
+      }
+
+      main {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        padding-bottom: 80px;
+      }
+
+      /* Responsive Sidebar */
+      @media (max-width: 768px) {
+        .admin-layout {
+          flex-direction: column;
+        }
+        aside {
+          width: 100%;
+          height: 60px;
+          flex-direction: row;
+          position: fixed;
+          bottom: 0;
+          z-index: 1000;
+          border-top: 1px solid #222;
+          padding: 5px;
+          justify-content: space-around;
+        }
+        aside h2,
+        aside .nav-label {
+          display: none;
+        }
+        .nav-btn {
+          flex: 1;
+          justify-content: center;
+          padding: 10px;
+        }
+      }
+
+      /* Elements */
+      .nav-btn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        color: #888;
+        transition: 0.2s;
+      }
+      .nav-btn.active,
+      .nav-btn:hover {
+        background: #222;
+        color: white;
+      }
+      .nav-btn.primary {
+        background: var(--p);
+        color: black;
+        font-weight: 700;
+      }
+
+      .card {
+        background: var(--surf);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+        border: 1px solid #222;
+      }
+
+      /* Grid Tables */
+      .list-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px;
+        border-bottom: 1px solid #222;
+        gap: 10px;
+      }
+      .item-info h4 {
+        margin: 0;
+        font-size: 0.95rem;
+      }
+      .item-info span {
+        font-size: 0.75rem;
+        color: #666;
+      }
+
+      /* Form Inputs */
+      .field {
+        margin-bottom: 15px;
+      }
+      label {
+        display: block;
+        font-size: 0.75rem;
+        color: #888;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        background: #000;
+        border: 1px solid #333;
+        padding: 12px;
+        border-radius: 8px;
+        color: white;
+        outline: none;
+      }
+
+      /* Episode Modal */
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.9);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 2000;
+      }
+      .modal.active {
+        display: flex;
+      }
+      .modal-content {
+        background: var(--surf);
+        width: 100%;
+        max-width: 500px;
+        border-radius: 15px;
+        padding: 25px;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+
+      .btn-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="admin-layout">
+      <aside>
+        <h2 style="margin-left: 10px">FLOW<span>PRO</span></h2>
+        <div class="nav-btn active" onclick="showTab('list')">
+          <i class="ph ph-stack"></i> <span class="nav-label">Library</span>
+        </div>
+        <div class="nav-btn" onclick="openEditor()">
+          <i class="ph ph-plus-circle"></i>
+          <span class="nav-label">Add Content</span>
+        </div>
+        <div class="nav-btn" onclick="showTab('json')">
+          <i class="ph ph-code"></i> <span class="nav-label">JSON Data</span>
+        </div>
+
+        <div class="nav-btn" style="margin-top: auto" onclick="downloadDB()">
+          <i class="ph ph-download"></i> <span class="nav-label">Backup</span>
+        </div>
+        <div
+          class="nav-btn"
+          onclick="document.getElementById('fileIn').click()"
+        >
+          <i class="ph ph-upload"></i> <span class="nav-label">Restore</span>
+        </div>
+        <input
+          type="file"
+          id="fileIn"
+          style="display: none"
+          onchange="uploadDB(event)"
+        />
+      </aside>
+
+      <main>
+        <div id="tab-list">
+          <div class="card" style="padding: 10px">
+            <input
+              type="text"
+              id="search"
+              placeholder="Search library..."
+              oninput="renderList()"
+            />
+          </div>
+          <div id="list-container" class="card" style="padding: 0"></div>
+        </div>
+
+        <div id="tab-editor" style="display: none">
+          <div class="card">
+            <h3 id="edit-title">Content Editor</h3>
+            <div class="field">
+              <label>Content Type</label>
+              <select id="f-type" onchange="toggleType()">
+                <option value="movies">Movie</option>
+                <option value="series">Series</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Title</label>
+              <input type="text" id="f-title" />
+            </div>
+            <div class="field">
+              <label>Poster Image (Portrait)</label>
+              <input
+                type="text"
+                id="f-poster"
+                placeholder="https://unsplash.com/..."
+              />
+            </div>
+            <div class="field">
+              <label>Backdrop Image (Landscape)</label>
+              <input type="text" id="f-backdrop" />
+            </div>
+            <div class="field">
+              <label>Description</label>
+              <textarea id="f-desc" rows="3"></textarea>
+            </div>
+
+            <div id="movie-fields" class="field">
+              <label>Movie Embed Link (YouTube/Direct)</label>
+              <input type="text" id="f-link" />
+            </div>
+
+            <div id="series-fields" style="display: none">
+              <hr
+                style="border: 0; border-top: 1px solid #333; margin: 20px 0"
+              />
+              <h3>Episodes Manager</h3>
+              <div id="season-list"></div>
+              <button
+                class="nav-btn"
+                onclick="addNewSeason()"
+                style="width: 100%; border: 1px dashed #444"
+              >
+                + New Season
+              </button>
+            </div>
+
+            <div class="btn-grid">
+              <button class="nav-btn primary" onclick="saveData()">
+                Save All
+              </button>
+              <button class="nav-btn" onclick="showTab('list')">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-json" style="display: none">
+          <div class="card">
+            <label>Master JSON Database</label>
+            <textarea
+              id="json-area"
+              style="
+                height: 60vh;
+                font-family: monospace;
+                font-size: 12px;
+                color: #0f0;
+              "
+            ></textarea>
+            <button
+              class="nav-btn primary"
+              onclick="saveRawJSON()"
+              style="margin-top: 10px"
+            >
+              Apply JSON
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div class="modal" id="ep-modal">
+      <div class="modal-content">
+        <h3>Add/Edit Episode</h3>
+        <div class="field">
+          <label>Episode Title</label><input type="text" id="ep-title" />
+        </div>
+        <div class="field">
+          <label>Video URL</label><input type="text" id="ep-link" />
+        </div>
+        <div class="field">
+          <label>Thumbnail URL</label><input type="text" id="ep-thumb" />
+        </div>
+        <div class="btn-grid">
+          <button class="nav-btn primary" onclick="confirmEpisode()">
+            Confirm
+          </button>
+          <button class="nav-btn" onclick="closeEpModal()">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const DB_KEY = "flowtv_db";
+      let db = JSON.parse(localStorage.getItem(DB_KEY)) || {
+        movies: [],
+        series: [],
+      };
+      let activeEditId = null;
+      let tempSeasons = [];
+      let activeSeasonIndex = null;
+
+      function showTab(tab) {
+        ["list", "editor", "json"].forEach(
+          (t) =>
+            (document.getElementById("tab-" + t).style.display =
+              t === tab ? "block" : "none"),
+        );
+        if (tab === "json")
+          document.getElementById("json-area").value = JSON.stringify(
+            db,
+            null,
+            2,
+          );
+        renderList();
+      }
+
+      function toggleType() {
+        const isSeries = document.getElementById("f-type").value === "series";
+        document.getElementById("series-fields").style.display = isSeries
+          ? "block"
+          : "none";
+        document.getElementById("movie-fields").style.display = isSeries
+          ? "none"
+          : "block";
+      }
+
+      function renderList() {
+        const query = document.getElementById("search").value.toLowerCase();
+        const container = document.getElementById("list-container");
+        const all = [
+          ...db.movies.map((m) => ({ ...m, type: "movies" })),
+          ...db.series.map((s) => ({ ...s, type: "series" })),
+        ];
+
+        container.innerHTML = all
+          .filter((i) => i.title.toLowerCase().includes(query))
+          .map(
+            (i) => `
+                <div class="list-item">
+                    <div class="item-info">
+                        <h4>${i.title}</h4>
+                        <span>${i.type.toUpperCase()} • ${i.id}</span>
+                    </div>
+                    <div style="display:flex; gap:5px;">
+                        <button class="nav-btn" style="padding:8px" onclick="openEditor('${i.id}', '${i.type}')"><i class="ph ph-pencil"></i></button>
+                        <button class="nav-btn" style="padding:8px; color:#ff3e3e" onclick="deleteItem('${i.id}', '${i.type}')"><i class="ph ph-trash"></i></button>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      function openEditor(id = null, type = "movies") {
+        activeEditId = id;
+        if (id) {
+          const item = db[type].find((i) => i.id === id);
+          document.getElementById("f-title").value = item.title;
+          document.getElementById("f-type").value = type;
+          document.getElementById("f-poster").value = item.poster;
+          document.getElementById("f-backdrop").value = item.backdrop;
+          document.getElementById("f-desc").value = item.desc;
+          if (type === "movies")
+            document.getElementById("f-link").value = item.link;
+          tempSeasons = item.seasons || [];
+        } else {
+          document
+            .querySelectorAll("input, textarea")
+            .forEach((i) => (i.value = ""));
+          tempSeasons = [];
+        }
+        toggleType();
+        renderSeasons();
+        showTab("editor");
+      }
+
+      // Season/Episode Logic
+      function addNewSeason() {
+        tempSeasons.push({ season: tempSeasons.length + 1, episodes: [] });
+        renderSeasons();
+      }
+
+      function renderSeasons() {
+        const cont = document.getElementById("season-list");
+        cont.innerHTML = tempSeasons
+          .map(
+            (s, idx) => `
+                <div class="card" style="background:#000; margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <strong>Season ${s.season}</strong>
+                        <button class="nav-btn" style="padding:5px; font-size:12px" onclick="openEpModal(${idx})">+ Add Episode</button>
+                    </div>
+                    <div id="ep-list-${idx}">
+                        ${s.episodes.map((e) => `<div style="font-size:12px; color:#888; padding:5px 0; border-top:1px solid #222;">${e.title}</div>`).join("")}
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      function openEpModal(sIdx) {
+        activeSeasonIndex = sIdx;
+        document.getElementById("ep-modal").classList.add("active");
+      }
+
+      function closeEpModal() {
+        document.getElementById("ep-modal").classList.remove("active");
+      }
+
+      function confirmEpisode() {
+        const title = document.getElementById("ep-title").value;
+        const link = document.getElementById("ep-link").value;
+        const thumb = document.getElementById("ep-thumb").value;
+        if (!title || !link) return alert("Title and Link required");
+
+        tempSeasons[activeSeasonIndex].episodes.push({
+          id: "e" + Date.now(),
+          title,
+          link,
+          thumb,
+        });
+
+        document.getElementById("ep-title").value = "";
+        document.getElementById("ep-link").value = "";
+        document.getElementById("ep-thumb").value = "";
+        closeEpModal();
+        renderSeasons();
+      }
+
+      function saveData() {
+        const type = document.getElementById("f-type").value;
+        const newItem = {
+          id: activeEditId || (type === "movies" ? "m" : "s") + Date.now(),
+          title: document.getElementById("f-title").value,
+          poster: document.getElementById("f-poster").value,
+          backdrop: document.getElementById("f-backdrop").value,
+          desc: document.getElementById("f-desc").value,
+          genre: ["All"],
+        };
+
+        if (type === "movies")
+          newItem.link = document.getElementById("f-link").value;
+        else newItem.seasons = tempSeasons;
+
+        if (activeEditId) {
+          const idx = db[type].findIndex((i) => i.id === activeEditId);
+          db[type][idx] = newItem;
+        } else {
+          db[type].push(newItem);
+        }
+
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        showTab("list");
+      }
+
+      function deleteItem(id, type) {
+        if (confirm("Permanently delete?")) {
+          db[type] = db[type].filter((i) => i.id !== id);
+          localStorage.setItem(DB_KEY, JSON.stringify(db));
+          renderList();
+        }
+      }
+
+      function downloadDB() {
+        const blob = new Blob([JSON.stringify(db, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "flowtv_db.json";
+        a.click();
+      }
+
+      function uploadDB(e) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          db = JSON.parse(reader.result);
+          localStorage.setItem(DB_KEY, JSON.stringify(db));
+          renderList();
+        };
+        reader.readAsText(e.target.files[0]);
+      }
+
+      function saveRawJSON() {
+        try {
+          db = JSON.parse(document.getElementById("json-area").value);
+          localStorage.setItem(DB_KEY, JSON.stringify(db));
+          alert("Updated!");
+          showTab("list");
+        } catch (e) {
+          alert("Invalid JSON");
+        }
+      }
+
+      renderList();
+    </script>
+  </body>
+</html>

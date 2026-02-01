@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlowTV | My List</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+      .listing-header {
+        padding: 120px 5% 20px;
+      }
+
+      /* Toggle Switch for Watchlist/Downloads */
+      .list-toggle {
+        display: flex;
+        background: var(--surface-light);
+        padding: 5px;
+        border-radius: 50px;
+        width: fit-content;
+        margin-bottom: 40px;
+        border: 1px solid var(--glass-border);
+      }
+
+      .toggle-btn {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        padding: 10px 25px;
+        border-radius: 50px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: var(--transition);
+      }
+
+      .toggle-btn.active {
+        background: var(--primary);
+        color: var(--bg);
+      }
+
+      /* Specific Card Styling */
+      .content-container.listing-page {
+        margin-top: 0 !important;
+      }
+
+      .remove-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        border: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 10;
+        opacity: 0;
+        transition: var(--transition);
+      }
+
+      .movie-card:hover .remove-btn {
+        opacity: 1;
+      }
+
+      .remove-btn:hover {
+        background: var(--accent);
+        transform: scale(1.1);
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 100px 20px;
+        color: var(--text-muted);
+      }
+
+      .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        opacity: 0.5;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="main-header scrolled">
+      <div class="logo">
+        <a href="index.html">FLOW<span>TV</span></a>
+      </div>
+      <div class="header-actions">
+        <button onclick="location.href = 'index.html'">
+          <i class="ph ph-house"></i>
+        </button>
+        <button onclick="location.href = 'login.html'">
+          <i class="ph ph-user-circle"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="listing-header">
+      <h1 class="listing-title" id="page-title">My List</h1>
+
+      <div class="list-toggle">
+        <button class="toggle-btn active" onclick="switchTab('watchlist')">
+          Watchlist
+        </button>
+        <button class="toggle-btn" onclick="switchTab('downloads')">
+          Downloads
+        </button>
+      </div>
+    </div>
+
+    <main class="content-container listing-page">
+      <div class="card-grid" id="watchlist-grid"></div>
+    </main>
+
+    <script>
+      let currentTab = "watchlist";
+      const db = JSON.parse(localStorage.getItem("flowtv_db")) || {
+        movies: [],
+        series: [],
+      };
+
+      function renderList() {
+        const grid = document.getElementById("watchlist-grid");
+        const storageKey =
+          currentTab === "watchlist" ? "flowtv_watchlist" : "flowtv_downloads";
+        const savedIds = JSON.parse(localStorage.getItem(storageKey)) || [];
+
+        // Map saved IDs back to full content objects from our DB
+        const allContent = [...db.movies, ...db.series];
+        const items = allContent.filter((item) => savedIds.includes(item.id));
+
+        if (items.length === 0) {
+          grid.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1;">
+                        <i class="ph ${currentTab === "watchlist" ? "ph-plus-circle" : "ph-download-simple"}"></i>
+                        <h3>Your ${currentTab} is empty</h3>
+                        <p>Browse movies and series to add them here.</p>
+                        <button class="btn btn-glass" style="margin-top:20px" onclick="location.href='movies.html'">Browse Now</button>
+                    </div>`;
+          return;
+        }
+
+        grid.innerHTML = items
+          .map(
+            (item) => `
+                <div class="movie-card">
+                    <button class="remove-btn" onclick="removeItem('${item.id}')" title="Remove">
+                        <i class="ph ph-x"></i>
+                    </button>
+                    <img src="${item.poster}" alt="${item.title}" onclick="location.href='details.html?id=${item.id}'">
+                    <div class="card-info" onclick="location.href='details.html?id=${item.id}'">
+                        <div class="card-title">${item.title}</div>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      window.switchTab = (tab) => {
+        currentTab = tab;
+        document.querySelectorAll(".toggle-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.textContent.toLowerCase() === tab);
+        });
+        document.getElementById("page-title").textContent =
+          tab === "watchlist" ? "My List" : "Offline Downloads";
+        renderList();
+      };
+
+      window.removeItem = (id) => {
+        const storageKey =
+          currentTab === "watchlist" ? "flowtv_watchlist" : "flowtv_downloads";
+        let savedIds = JSON.parse(localStorage.getItem(storageKey)) || [];
+        savedIds = savedIds.filter((savedId) => savedId !== id);
+        localStorage.setItem(storageKey, JSON.stringify(savedIds));
+        renderList();
+      };
+
+      document.addEventListener("DOMContentLoaded", renderList);
+    </script>
+  </body>
+</html>

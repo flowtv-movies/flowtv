@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlowTV | Player</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+      body {
+        background: #000;
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .video-container {
+        flex: 1;
+        position: relative;
+        background: #000;
+      }
+
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+
+      .player-controls {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        padding: 20px;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        z-index: 100;
+        transition: opacity 0.3s;
+      }
+
+      .video-container:not(:hover) .player-controls {
+        opacity: 0;
+      }
+
+      .back-btn {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        color: white;
+        padding: 10px 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+      }
+
+      .video-info {
+        color: white;
+      }
+
+      .video-info h2 {
+        font-size: 1.1rem;
+        margin: 0;
+      }
+      .video-info p {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin: 0;
+      }
+
+      /* Simple overlay for "Next Episode" or "End of Video" */
+      #video-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.8);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 200;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="video-container">
+      <div class="player-controls">
+        <a href="javascript:history.back()" class="back-btn">
+          <i class="ph ph-arrow-left"></i> Exit
+        </a>
+        <div class="video-info">
+          <h2 id="video-title">Loading...</h2>
+          <p id="video-subtitle"></p>
+        </div>
+      </div>
+
+      <iframe
+        id="main-player"
+        src=""
+        allowfullscreen
+        allow="autoplay; encrypted-media"
+      >
+      </iframe>
+
+      <div id="video-overlay">
+        <h3 id="overlay-msg">Video Finished</h3>
+        <button class="btn btn-primary" onclick="history.back()">
+          Return to Details
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const db = JSON.parse(localStorage.getItem("flowtv_db"));
+      const params = new URLSearchParams(window.location.search);
+      const videoId = params.get("id");
+
+      function initPlayer() {
+        // Find content (Checks both movies and nested series episodes)
+        let content = null;
+        let parent = null;
+
+        // Search in movies
+        content = db.movies.find((m) => m.id === videoId);
+
+        // Search in series
+        if (!content) {
+          db.series.forEach((series) => {
+            series.seasons.forEach((season) => {
+              const ep = season.episodes.find((e) => e.id === videoId);
+              if (ep) {
+                content = ep;
+                parent = series;
+              }
+            });
+          });
+        }
+
+        if (!content) {
+          alert("Video not found!");
+          window.location.href = "index.html";
+          return;
+        }
+
+        // Update UI
+        document.getElementById("video-title").textContent = parent
+          ? parent.title
+          : content.title;
+        document.getElementById("video-subtitle").textContent = parent
+          ? content.title
+          : "Full Movie";
+        document.getElementById("main-player").src = content.link;
+
+        // TRACK PROGRESS
+        // Since we can't always track time inside an iframe, we mark it as
+        // "In Progress" as soon as it opens.
+        updateProgress(videoId, 90); // Mark as nearly finished for demo
+      }
+
+      function updateProgress(id, percent) {
+        let history = JSON.parse(localStorage.getItem("flowtv_history")) || [];
+        // Remove existing entry
+        history = history.filter((item) => item.id !== id);
+        // Add to front
+        history.unshift({ id: id, progress: percent });
+        // Limit to 10 items
+        if (history.length > 10) history.pop();
+        localStorage.setItem("flowtv_history", JSON.stringify(history));
+      }
+
+      document.addEventListener("DOMContentLoaded", initPlayer);
+    </script>
+  </body>
+</html>

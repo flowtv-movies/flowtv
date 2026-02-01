@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlowTV | Movies Library</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+      /* Override for listing pages to prevent overlap with fixed navbar */
+      .listing-header {
+        padding: 140px 5% 20px;
+        background: linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.05),
+          transparent
+        );
+      }
+
+      .listing-title {
+        font-size: clamp(2rem, 5vw, 3rem);
+        font-weight: 800;
+        margin-bottom: 10px;
+        letter-spacing: -1.5px;
+      }
+
+      .listing-subtitle {
+        color: var(--text-muted);
+        margin-bottom: 30px;
+        font-size: 1.1rem;
+      }
+
+      /* Search & Filter Bar */
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 40px;
+        flex-wrap: wrap;
+      }
+
+      .search-box {
+        position: relative;
+        flex: 1;
+        max-width: 400px;
+      }
+
+      .search-box i {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+      }
+
+      .search-box input {
+        width: 100%;
+        background: var(--surface-light);
+        border: 1px solid var(--glass-border);
+        padding: 12px 15px 12px 45px;
+        border-radius: 10px;
+        color: white;
+        outline: none;
+        transition: var(--transition);
+      }
+
+      .search-box input:focus {
+        border-color: var(--primary);
+        background: var(--surface);
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.05);
+      }
+
+      .filter-tabs {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 5px;
+      }
+
+      .filter-tabs::-webkit-scrollbar {
+        display: none;
+      }
+
+      .tab {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        color: var(--text-muted);
+        padding: 8px 20px;
+        border-radius: 50px;
+        cursor: pointer;
+        white-space: nowrap;
+        font-weight: 600;
+        transition: var(--transition);
+      }
+
+      .tab.active,
+      .tab:hover {
+        background: var(--primary);
+        color: var(--bg);
+        border-color: var(--primary);
+      }
+
+      /* Content Grid Fix */
+      .content-container.listing-page {
+        margin-top: 0 !important; /* Removes the home-page negative margin */
+        padding-top: 0;
+      }
+
+      /* Movie Card Specifics for this page */
+      .movie-card {
+        border: 1px solid var(--glass-border);
+      }
+
+      .card-meta {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        backdrop-filter: blur(5px);
+      }
+
+      @media (max-width: 768px) {
+        .listing-header {
+          padding-top: 100px;
+        }
+        .toolbar {
+          flex-direction: column-reverse;
+          align-items: stretch;
+        }
+        .search-box {
+          max-width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="main-header scrolled">
+      <div class="logo">
+        <a href="index.html">FLOW<span>TV</span></a>
+      </div>
+      <div class="header-actions">
+        <button onclick="location.href = 'index.html'">
+          <i class="ph ph-house"></i>
+        </button>
+        <button onclick="location.href = 'login.html'">
+          <i class="ph ph-user-circle"></i>
+        </button>
+      </div>
+    </header>
+
+    <section class="listing-header">
+      <h1 class="listing-title">Movies</h1>
+      <p class="listing-subtitle">Explore our full collection of cinema.</p>
+
+      <div class="toolbar">
+        <div class="filter-tabs" id="genre-tabs">
+          <button class="tab active" onclick="setGenre('All')">All</button>
+          <button class="tab" onclick="setGenre('Action')">Action</button>
+          <button class="tab" onclick="setGenre('Sci-Fi')">Sci-Fi</button>
+          <button class="tab" onclick="setGenre('Drama')">Drama</button>
+          <button class="tab" onclick="setGenre('Crime')">Crime</button>
+          <button class="tab" onclick="setGenre('Adventure')">Adventure</button>
+        </div>
+
+        <div class="search-box">
+          <i class="ph ph-magnifying-glass"></i>
+          <input
+            type="text"
+            id="localSearch"
+            placeholder="Quick search..."
+            oninput="doSearch()"
+          />
+        </div>
+      </div>
+    </section>
+
+    <main class="content-container listing-page">
+      <div class="card-grid" id="movies-grid"></div>
+    </main>
+
+    <script>
+      const db = JSON.parse(localStorage.getItem("flowtv_db")) || {
+        movies: [],
+      };
+      let currentGenre = "All";
+      let searchTerm = "";
+
+      function render() {
+        const grid = document.getElementById("movies-grid");
+
+        // Filter logic
+        const filtered = db.movies.filter((m) => {
+          const matchesGenre =
+            currentGenre === "All" || m.genre.includes(currentGenre);
+          const matchesSearch = m.title
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase());
+          return matchesGenre && matchesSearch;
+        });
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 100px 0;">
+                        <i class="ph ph-monitor-play" style="font-size: 4rem; opacity: 0.2; margin-bottom: 20px;"></i>
+                        <h3 style="color: var(--text-muted);">No movies found</h3>
+                        <p style="color: var(--text-muted);">Try a different genre or search term.</p>
+                    </div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered
+          .map(
+            (movie) => `
+                <div class="movie-card" onclick="location.href='details.html?id=${movie.id}'">
+                    <div class="card-meta">HD</div>
+                    <img src="${movie.poster}" alt="${movie.title}" loading="lazy">
+                    <div class="card-info">
+                        <div class="card-title">${movie.title}</div>
+                        <div style="font-size: 0.7rem; color: #aaa; margin-top: 5px;">
+                            ${movie.genre.join(" • ")}
+                        </div>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      window.setGenre = (g) => {
+        currentGenre = g;
+        document.querySelectorAll(".tab").forEach((t) => {
+          t.classList.toggle("active", t.textContent === g);
+        });
+        render();
+      };
+
+      window.doSearch = () => {
+        searchTerm = document.getElementById("localSearch").value;
+        render();
+      };
+
+      // Initialize on load
+      document.addEventListener("DOMContentLoaded", render);
+    </script>
+  </body>
+</html>

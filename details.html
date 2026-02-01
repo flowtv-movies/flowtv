@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlowTV | Details</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+      .details-wrapper {
+        position: relative;
+        min-height: 100vh;
+        padding-bottom: 100px;
+      }
+
+      .hero-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 75vh;
+        background-size: cover;
+        background-position: center 20%;
+        z-index: -1;
+      }
+      .hero-bg::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.3) 0%,
+          var(--bg) 95%
+        );
+      }
+
+      .details-main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 25vh 5% 0;
+      }
+
+      .info-header h1 {
+        font-size: clamp(2.5rem, 6vw, 4rem);
+        font-weight: 800;
+        margin-bottom: 15px;
+      }
+
+      .meta-row {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 25px;
+        align-items: center;
+      }
+      .badge {
+        background: var(--glass);
+        padding: 5px 12px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        border: 1px solid var(--glass-border);
+      }
+
+      .summary {
+        font-size: 1.1rem;
+        color: var(--text-muted);
+        max-width: 750px;
+        line-height: 1.6;
+        margin-bottom: 40px;
+      }
+
+      /* --- Action Buttons --- */
+      .actions-toolbar {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 50px;
+      }
+
+      /* Loading Animation for Download */
+      @keyframes spin {
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+      .ph-spinner {
+        animation: spin 1s linear infinite;
+      }
+
+      /* --- Series Section --- */
+      .selection-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 60px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid var(--glass-border);
+      }
+
+      .season-dropdown {
+        background: var(--surface-light);
+        color: white;
+        border: 1px solid var(--glass-border);
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .episode-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 25px;
+      }
+
+      .ep-row {
+        display: grid;
+        grid-template-columns: 60px 200px 1fr auto;
+        align-items: center;
+        gap: 20px;
+        background: var(--glass);
+        padding: 15px;
+        border-radius: var(--radius);
+        cursor: pointer;
+        transition: var(--transition);
+        border: 1px solid transparent;
+      }
+      .ep-row:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateX(10px);
+      }
+      .ep-thumb {
+        width: 100%;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="main-header scrolled">
+      <div class="logo">
+        <a href="index.html">FLOW<span>TV</span></a>
+      </div>
+      <button
+        onclick="history.back()"
+        class="btn-glass"
+        style="width: 40px; height: 40px; border-radius: 50%; cursor: pointer"
+      >
+        <i class="ph ph-arrow-left"></i>
+      </button>
+    </header>
+
+    <div class="details-wrapper">
+      <div id="hero-bg" class="hero-bg"></div>
+
+      <main class="details-main">
+        <div class="info-header">
+          <div class="meta-row" id="meta-row"></div>
+          <h1 id="title">Loading...</h1>
+          <p class="summary" id="desc">...</p>
+
+          <div class="actions-toolbar" id="main-actions"></div>
+        </div>
+
+        <div id="series-area" style="display: none">
+          <div class="selection-header">
+            <h3 id="ep-count">Episodes</h3>
+            <select
+              id="season-select"
+              class="season-dropdown"
+              onchange="renderEpisodes(this.value)"
+            ></select>
+          </div>
+          <div class="episode-list" id="episode-list"></div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const db = JSON.parse(localStorage.getItem("flowtv_db")) || {
+        movies: [],
+        series: [],
+      };
+      const params = new URLSearchParams(window.location.search);
+      const contentId = params.get("id");
+
+      function init() {
+        const item = [...db.movies, ...db.series].find(
+          (x) => x.id === contentId,
+        );
+        if (!item) return;
+
+        document.getElementById("hero-bg").style.backgroundImage =
+          `url(${item.backdrop})`;
+        document.getElementById("title").textContent = item.title;
+        document.getElementById("desc").textContent = item.desc;
+
+        renderMeta(item);
+        renderActionButtons(item);
+
+        if (item.seasons) {
+          document.getElementById("series-area").style.display = "block";
+          const select = document.getElementById("season-select");
+          select.innerHTML = item.seasons
+            .map((s, i) => `<option value="${i}">Season ${s.season}</option>`)
+            .join("");
+          renderEpisodes(0);
+        }
+      }
+
+      function renderMeta(item) {
+        const meta = document.getElementById("meta-row");
+        meta.innerHTML =
+          `<span class="badge">${item.seasons ? "Series" : "Movie"}</span>` +
+          item.genre.map((g) => `<span class="badge">${g}</span>`).join("");
+      }
+
+      function renderActionButtons(item) {
+        const container = document.getElementById("main-actions");
+        const watchlist =
+          JSON.parse(localStorage.getItem("flowtv_watchlist")) || [];
+        const downloads =
+          JSON.parse(localStorage.getItem("flowtv_downloads")) || [];
+
+        const isSaved = watchlist.includes(item.id);
+        const isDownloaded = downloads.includes(item.id);
+
+        container.innerHTML = `
+                <button class="btn btn-primary" onclick="playContent('${item.id}')">
+                    <i class="ph-fill ph-play"></i> Watch Now
+                </button>
+                
+                <button class="btn btn-glass" onclick="toggleWatchlist('${item.id}')">
+                    <i class="ph ${isSaved ? "ph-check" : "ph-plus"}"></i>
+                    ${isSaved ? "In My List" : "Add to List"}
+                </button>
+
+                <button class="btn btn-glass" id="dl-btn" onclick="simulateDownload('${item.id}')">
+                    <i class="ph ${isDownloaded ? "ph-check-circle" : "ph-download-simple"}"></i>
+                    ${isDownloaded ? "Downloaded" : "Download"}
+                </button>
+            `;
+      }
+
+      // --- Logic Functions ---
+
+      window.toggleWatchlist = (id) => {
+        let list = JSON.parse(localStorage.getItem("flowtv_watchlist")) || [];
+        if (list.includes(id)) {
+          list = list.filter((i) => i !== id);
+        } else {
+          list.push(id);
+        }
+        localStorage.setItem("flowtv_watchlist", JSON.stringify(list));
+        init(); // Re-render buttons
+      };
+
+      window.simulateDownload = (id) => {
+        const btn = document.getElementById("dl-btn");
+        const downloads =
+          JSON.parse(localStorage.getItem("flowtv_downloads")) || [];
+
+        if (downloads.includes(id)) return; // Already downloaded
+
+        btn.innerHTML = `<i class="ph ph-spinner"></i> Downloading...`;
+
+        setTimeout(() => {
+          downloads.push(id);
+          localStorage.setItem("flowtv_downloads", JSON.stringify(downloads));
+          init(); // Re-render buttons
+        }, 2000);
+      };
+
+      window.renderEpisodes = (seasonIndex) => {
+        const item = db.series.find((x) => x.id === contentId);
+        const season = item.seasons[seasonIndex];
+        const list = document.getElementById("episode-list");
+
+        list.innerHTML = season.episodes
+          .map(
+            (ep, i) => `
+                <div class="ep-row" onclick="playContent('${ep.id}')">
+                    <div style="font-size:1.5rem; opacity:0.3; font-weight:800;">${i + 1}</div>
+                    <img src="${ep.thumb}" class="ep-thumb">
+                    <div class="ep-info">
+                        <h4>${ep.title}</h4>
+                        <p>Episode ${i + 1}</p>
+                    </div>
+                    <i class="ph ph-play-circle" style="font-size:2rem; opacity:0.5;"></i>
+                </div>
+            `,
+          )
+          .join("");
+      };
+
+      window.playContent = (id) => (location.href = `watch.html?id=${id}`);
+
+      init();
+    </script>
+  </body>
+</html>

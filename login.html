@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlowTV | Login</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+      body {
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+          linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+          url("https://images.unsplash.com/photo-1574267431422-90924900593c?q=80&w=2072&auto=format&fit=crop");
+        background-size: cover;
+        background-position: center;
+      }
+
+      .auth-card {
+        background: rgba(0, 0, 0, 0.85);
+        backdrop-filter: blur(20px);
+        padding: var(--space-xl) var(--space-lg);
+        border-radius: var(--radius);
+        width: 100%;
+        max-width: 450px;
+        border: 1px solid var(--glass-border);
+        text-align: left;
+        animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .auth-title {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: var(--space-lg);
+      }
+
+      .input-group {
+        margin-bottom: var(--space-md);
+      }
+
+      .auth-input {
+        width: 100%;
+        background: #333;
+        border: none;
+        border-radius: 4px;
+        padding: 16px;
+        color: white;
+        font-size: 1rem;
+        outline: none;
+        transition: var(--transition);
+      }
+
+      .auth-input:focus {
+        background: #454545;
+        box-shadow: inset 0 0 0 2px var(--text-muted);
+      }
+
+      .auth-btn {
+        width: 100%;
+        padding: 16px;
+        background: var(--primary);
+        color: black;
+        border: none;
+        border-radius: 4px;
+        font-weight: 700;
+        font-size: 1rem;
+        cursor: pointer;
+        margin-top: var(--space-md);
+        transition: var(--transition);
+      }
+
+      .auth-btn:hover {
+        background: #e6e6e6;
+      }
+
+      .auth-footer {
+        margin-top: var(--space-lg);
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+
+      .auth-footer span {
+        color: white;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .logo-top {
+        position: absolute;
+        top: 40px;
+        left: 5%;
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--primary);
+        text-decoration: none;
+      }
+
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a href="index.html" class="logo-top">FLOW<span>TV</span></a>
+
+    <div class="auth-card">
+      <h2 class="auth-title" id="form-title">Sign In</h2>
+
+      <form onsubmit="handleAuth(event)">
+        <div class="input-group" id="name-group" style="display: none">
+          <input type="text" class="auth-input" placeholder="Full Name" />
+        </div>
+
+        <div class="input-group">
+          <input
+            type="email"
+            class="auth-input"
+            placeholder="Email address"
+            required
+          />
+        </div>
+
+        <div class="input-group">
+          <input
+            type="password"
+            class="auth-input"
+            placeholder="Password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="auth-btn" id="submit-btn">Sign In</button>
+      </form>
+
+      <div class="auth-footer">
+        <p id="footer-text">
+          New to FlowTV? <span onclick="toggleMode()">Sign up now.</span>
+        </p>
+        <p style="font-size: 0.75rem; margin-top: 20px; opacity: 0.6">
+          This page is protected by FlowTV security to ensure you are not a bot.
+        </p>
+      </div>
+    </div>
+
+    <script>
+      let isLogin = true;
+
+      function toggleMode() {
+        isLogin = !isLogin;
+        const title = document.getElementById("form-title");
+        const btn = document.getElementById("submit-btn");
+        const footer = document.getElementById("footer-text");
+        const nameGroup = document.getElementById("name-group");
+
+        if (isLogin) {
+          title.textContent = "Sign In";
+          btn.textContent = "Sign In";
+          footer.innerHTML = `New to FlowTV? <span onclick="toggleMode()">Sign up now.</span>`;
+          nameGroup.style.display = "none";
+        } else {
+          title.textContent = "Sign Up";
+          btn.textContent = "Create Account";
+          footer.innerHTML = `Already have an account? <span onclick="toggleMode()">Sign in now.</span>`;
+          nameGroup.style.display = "block";
+        }
+      }
+
+      function handleAuth(e) {
+        e.preventDefault();
+        // Since login is not required, we simply simulate success
+        document.querySelector(".auth-card").style.opacity = "0.5";
+        document.querySelector(".auth-card").style.pointerEvents = "none";
+
+        setTimeout(() => {
+          location.href = "index.html";
+        }, 800);
+      }
+    </script>
+  </body>
+</html>

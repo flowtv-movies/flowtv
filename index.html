@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>FlowTV | Premium Streaming</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  </head>
+  <body>
+    <header class="main-header" id="navbar">
+      <div class="logo">
+        <a href="index.html" ondblclick="location.href = 'admin.html'"
+          >FLOW<span>TV</span></a
+        >
+      </div>
+
+      <nav class="desktop-nav">
+        <ul>
+          <li><a href="index.html" class="active">Home</a></li>
+          <li><a href="movies.html">Movies</a></li>
+          <li><a href="series.html">Series</a></li>
+          <li><a href="watchlist.html">My List</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+    <button id="searchBtn"><i class="ph ph-magnifying-glass"></i></button>
+    
+    <button onclick="location.href='login.html'"><i class="ph ph-user-circle"></i></button>
+</div>
+      </div>
+    </header>
+
+    <section class="hero-banner" id="hero">
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <h1 class="hero-title" id="hero-title">Loading...</h1>
+        <p class="hero-description" id="hero-desc">
+          Experience the best of cinema from the comfort of your home.
+        </p>
+        <div class="action-group">
+          <button class="btn btn-primary" id="hero-play-btn">
+            <i class="ph ph-play-fill"></i> Watch Now
+          </button>
+          <button class="btn btn-glass" onclick="location.href = 'movies.html'">
+            <i class="ph ph-info"></i> More Details
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <main class="content-container">
+      <section
+        class="content-row"
+        id="continue-watching-section"
+        style="display: none"
+      >
+        <h2 class="row-title">Continue Watching</h2>
+        <div class="card-grid" id="continue-watching-grid"></div>
+      </section>
+
+      <section class="content-row">
+        <div class="row-header">
+          <h2 class="row-title">Trending Movies</h2>
+          <a href="movies.html" class="view-all">VIEW ALL</a>
+        </div>
+        <div class="card-grid" id="trending-movies-grid"></div>
+      </section>
+
+      <section class="content-row">
+        <div class="row-header">
+          <h2 class="row-title">Popular Series</h2>
+          <a href="series.html" class="view-all">VIEW ALL</a>
+        </div>
+        <div class="card-grid" id="trending-series-grid"></div>
+      </section>
+    </main>
+
+    <div class="search-overlay" id="search-modal">
+      <div class="search-modal-header">
+        <button id="closeSearch"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="search-input-wrapper">
+        <i class="ph ph-magnifying-glass"></i>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Movies, people, genres..."
+        />
+      </div>
+      <div id="search-results" class="card-grid"></div>
+    </div>
+
+    <nav class="mobile-nav">
+      <a href="movies.html" class="nav-item">
+        <i class="ph ph-movie-projection"></i>
+        <span>Movies</span>
+      </a>
+      <a href="watchlist.html" class="nav-item">
+        <i class="ph ph-bookmark-simple"></i>
+        <span>My List</span>
+      </a>
+      <a href="index.html" class="nav-item active">
+        <i class="ph ph-house"></i>
+        <span>Home</span>
+      </a>
+      <a href="series.html" class="nav-item">
+        <i class="ph ph-television"></i>
+        <span>Series</span>
+      </a>
+      <a href="login.html" class="nav-item">
+        <i class="ph ph-user"></i>
+        <span>Profile</span>
+      </a>
+    </nav>
+
+    <script src="app.js"></script>
+  </body>
+</html>
